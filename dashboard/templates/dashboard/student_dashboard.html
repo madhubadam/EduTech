@@ -1,0 +1,252 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Student Dashboard - Early Student Dropout Risk Prediction System{% endblock %}
+
+{% block content %}
+<div class="container" data-page-type="student-dashboard" data-student-id="{{ student.student_id }}">
+    <div class="dashboard-header">
+        <div>
+            <h1>My Dashboard</h1>
+            <p style="color: #666;">{{ student.user.get_full_name }} | {{ student.student_id }}</p>
+        </div>
+        <div style="text-align: right;">
+            <p><strong>Department:</strong> {{ student.get_department_display }}</p>
+            <p><strong>Semester:</strong> {{ student.semester }}</p>
+            <p><strong>CGPA:</strong> {{ student.cgpa }}</p>
+        </div>
+    </div>
+
+    <!-- Risk Status Card -->
+    <div class="row cols-3">
+        <div class="card risk-{{ risk_assessment.final_risk_level|lower }}">
+            <div class="card-header">Your Risk Status</div>
+            <div class="card-body">
+                <div style="text-align: center; padding: 2rem;">
+                    <h2 style="margin-bottom: 1rem;">
+                        {% if risk_assessment.final_risk_level == 'LOW' %}
+                            🟢
+                        {% elif risk_assessment.final_risk_level == 'MEDIUM' %}
+                            🟡
+                        {% else %}
+                            🔴
+                        {% endif %}
+                        {{ risk_assessment.final_risk_level }}
+                    </h2>
+                    <p>Dropout Probability: {{ risk_assessment.ml_dropout_probability|floatformat:2 }}</p>
+                    <p style="font-size: 0.9rem; margin-top: 1rem; color: #666;">
+                        Last evaluated: {{ risk_assessment.last_evaluated|date:"M d, Y H:i" }}
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">Attendance</div>
+            <div class="card-body">
+                <div style="font-size: 2rem; font-weight: bold; text-align: center; color: #2c3e50;">
+                    {{ attendance_percentage }}%
+                </div>
+                <div class="progress-bar" style="margin-top: 1rem;">
+                    <div class="progress-fill {% if attendance_percentage >= 75 %}{% elif attendance_percentage >= 65 %}medium{% else %}low{% endif %}" 
+                         style="width: {{ attendance_percentage }}%;">
+                    </div>
+                </div>
+                <p style="text-align: center; margin-top: 1rem; font-size: 0.9rem;">
+                    {% if attendance_percentage >= 75 %}
+                        ✓ Good attendance
+                    {% elif attendance_percentage >= 65 %}
+                        ⚠️ Needs improvement
+                    {% else %}
+                        ✗ Low attendance - Risk Factor
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">Academic Performance</div>
+            <div class="card-body">
+                <div style="font-size: 2rem; font-weight: bold; text-align: center; color: #2c3e50;">
+                    {{ average_score|floatformat:1 }}%
+                </div>
+                <div class="progress-bar" style="margin-top: 1rem;">
+                    <div class="progress-fill {% if average_score >= 70 %}{% elif average_score >= 50 %}medium{% else %}low{% endif %}" 
+                         style="width: {{ average_score }}%;">
+                    </div>
+                </div>
+                <p style="text-align: center; margin-top: 1rem; font-size: 0.9rem;">
+                    {{ failed_count }} failed assessment{{ failed_count|pluralize }}
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fee Status -->
+    {% if fee_status %}
+    <div class="card mb-3">
+        <div class="card-header">Fee Status</div>
+        <div class="card-body">
+            <div class="row cols-4">
+                <div>
+                    <p><strong>Total Fee:</strong></p>
+                    <p style="font-size: 1.3rem; color: #2c3e50;">₹ {{ fee_status.total_fee }}</p>
+                </div>
+                <div>
+                    <p><strong>Paid Amount:</strong></p>
+                    <p style="font-size: 1.3rem; color: #27ae60;">₹ {{ fee_status.paid_amount }}</p>
+                </div>
+                <div>
+                    <p><strong>Pending Amount:</strong></p>
+                    <p style="font-size: 1.3rem; color: {% if fee_status.is_overdue %}var(--color-primary){% else %}#f39c12{% endif %};">
+                        ₹ {{ fee_status.total_fee|add:fee_status.paid_amount|add:0|stringformat:"f"  }}
+                    </p>
+                </div>
+                <div>
+                    <p><strong>Status:</strong></p>
+                    <p class="status-badge status-{{ fee_status.status|lower }}">{{ fee_status.get_status_display }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Risk Analysis -->
+    <div class="card mb-3">
+        <div class="card-header">Risk Analysis</div>
+        <div class="card-body">
+            <div class="row cols-2">
+                <div>
+                    <h4>Rule-Based Scores:</h4>
+                    <p><strong>Attendance Score:</strong> {{ risk_assessment.attendance_score|floatformat:1 }}/100</p>
+                    <p><strong>Assessment Score:</strong> {{ risk_assessment.assessment_score|floatformat:1 }}/100</p>
+                    <p><strong>Fee Score:</strong> {{ risk_assessment.fee_score|floatformat:1 }}/100</p>
+                    <p><strong>Combined Score:</strong> {{ risk_assessment.combined_risk_score|floatformat:1 }}/100</p>
+                </div>
+                <div>
+                    <h4>Risk Factors:</h4>
+                    <p>{{ risk_assessment.risk_factors }}</p>
+                    <h4 style="margin-top: 1.5rem;">Recommendations:</h4>
+                    <p>{{ risk_assessment.recommendations }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alerts -->
+    {% if alerts %}
+    <div class="card mb-3">
+        <div class="card-header">Alerts</div>
+        <div class="card-body">
+            {% for alert in alerts %}
+                <div class="alert alert-warning" style="margin-bottom: 1rem;">
+                    <strong>{{ alert.alert_type }}</strong> ({{ alert.created_at|date:"M d, Y" }})
+                    <p style="margin-top: 0.5rem;">{{ alert.message }}</p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Assessment Records -->
+    <div class="card mb-3">
+        <div class="card-header">Recent Assessments</div>
+        <div class="card-body">
+            {% if assessment_records %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Subject</th>
+                            <th>Type</th>
+                            <th>Score</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for record in assessment_records %}
+                            <tr>
+                                <td>{{ record.subject }}</td>
+                                <td>{{ record.get_assessment_type_display }}</td>
+                                <td>{{ record.score|floatformat:1 }}%</td>
+                                <td>{{ record.date|date:"M d, Y" }}</td>
+                                <td>
+                                    {% if record.is_failing_grade %}
+                                        <span style="color: var(--color-primary); font-weight: bold;">Fail</span>
+                                    {% else %}
+                                        <span style="color: #27ae60; font-weight: bold;">Pass</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p>No assessment records found.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Attendance Records -->
+    <div class="card mb-3">
+        <div class="card-header">Recent Attendance</div>
+        <div class="card-body">
+            {% if attendance_records %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Subject</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                            <th>Remarks</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for record in attendance_records %}
+                            <tr>
+                                <td>{{ record.subject }}</td>
+                                <td>{{ record.date|date:"M d, Y" }}</td>
+                                <td>
+                                    {% if record.is_present %}
+                                        <span style="color: #27ae60; font-weight: bold;">✓ Present</span>
+                                    {% else %}
+                                        <span style="color: var(--color-primary); font-weight: bold;">✗ Absent</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ record.remarks|default:"—" }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p>No attendance records found.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="row cols-2 mb-3">
+        <div class="chart-container">
+            <h4 style="margin-bottom: 1rem;">Assessment Scores by Subject</h4>
+            <canvas id="scoreChart"></canvas>
+        </div>
+        
+        <div class="chart-container">
+            <h4 style="margin-bottom: 1rem;">Attendance by Subject</h4>
+            <canvas id="attendanceChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Information Box -->
+    <div class="card mb-3">
+        <div class="card-header">Understanding Your Risk Level</div>
+        <div class="card-body">
+            <p><strong>🟢 Low Risk (Green):</strong> You're performing well. Continue with your current pace and maintain good attendance and test scores.</p>
+            <p style="margin-top: 1rem;"><strong>🟡 Medium Risk (Yellow):</strong> There are some concerns. Focus on improving attendance, seeking tutoring help, or resolving fee issues.</p>
+            <p style="margin-top: 1rem;"><strong>🔴 High Risk (Red):</strong> You need immediate support. Please contact your mentor or teacher to discuss interventions and get additional help.</p>
+            <p style="margin-top: 2rem; font-size: 0.9rem; color: #666; border-top: 1px solid #ecf0f1; padding-top: 1rem;">
+                ℹ️ This system uses both rule-based logic (clear thresholds) and machine learning (pattern detection) to predict your dropout risk early. The assessment factors in attendance, test scores, and fee status. Your risk level updates automatically as new data is recorded.
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

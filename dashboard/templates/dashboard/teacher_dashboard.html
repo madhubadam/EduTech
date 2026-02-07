@@ -1,0 +1,170 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Teacher Dashboard - Early Student Dropout Risk Prediction System{% endblock %}
+
+{% block content %}
+<div class="container" data-page-type="teacher-dashboard" 
+     data-low-risk="{{ low_risk_count }}"
+     data-medium-risk="{{ medium_risk_count }}"
+     data-high-risk="{{ high_risk_count }}">
+    
+    <div class="dashboard-header">
+        <h1>Teacher Dashboard</h1>
+        <a href="{% url 'upload_data' %}" class="btn btn-success">📤 Upload Data</a>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row cols-4 mb-3">
+        <div class="stat-box">
+            <div class="stat-label">Total Students</div>
+            <div class="stat-number">{{ total_students }}</div>
+        </div>
+        
+        <div class="stat-box high-risk">
+            <div class="stat-label">🔴 High Risk</div>
+            <div class="stat-number">{{ high_risk_count }}</div>
+        </div>
+        
+        <div class="stat-box medium-risk">
+            <div class="stat-label">🟡 Medium Risk</div>
+            <div class="stat-number">{{ medium_risk_count }}</div>
+        </div>
+        
+        <div class="stat-box low-risk">
+            <div class="stat-label">🟢 Low Risk</div>
+            <div class="stat-number">{{ low_risk_count }}</div>
+        </div>
+    </div>
+
+    <!-- Risk Distribution Chart -->
+    <div class="card mb-3">
+        <div class="card-header">Risk Distribution</div>
+        <div class="card-body">
+            <div class="chart-container">
+                <canvas id="riskChart" style="height: 250px;"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card mb-3">
+        <div class="card-header">Filters</div>
+        <div class="card-body">
+            <form class="dashboard-filters" method="GET">
+                <input type="text" name="search" placeholder="Search by Student ID, Name..." value="{{ search_query }}">
+                
+                <select name="department">
+                    <option value="">All Departments</option>
+                    {% for code, name in departments %}
+                        <option value="{{ code }}" {% if code == selected_department %}selected{% endif %}>{{ name }}</option>
+                    {% endfor %}
+                </select>
+                
+                <select name="semester">
+                    <option value="">All Semesters</option>
+                    {% for i in "12345678" %}
+                        <option value="{{ i }}" {% if i == selected_semester %}selected{% endif %}>Semester {{ i }}</option>
+                    {% endfor %}
+                </select>
+                
+                <select name="risk_level">
+                    <option value="">All Risk Levels</option>
+                    <option value="LOW" {% if selected_risk_level == "LOW" %}selected{% endif %}>Low Risk</option>
+                    <option value="MEDIUM" {% if selected_risk_level == "MEDIUM" %}selected{% endif %}>Medium Risk</option>
+                    <option value="HIGH" {% if selected_risk_level == "HIGH" %}selected{% endif %}>High Risk</option>
+                </select>
+                
+                <button type="submit" class="btn">Apply Filters</button>
+                <a href="{% url 'teacher_dashboard' %}" class="btn btn-secondary">Clear</a>
+            </form>
+        </div>
+    </div>
+
+    <!-- Recent Alerts -->
+    {% if recent_alerts %}
+    <div class="card mb-3">
+        <div class="card-header">Recent Alerts</div>
+        <div class="card-body">
+            {% for alert in recent_alerts %}
+                <div class="alert alert-warning" style="margin-bottom: 1rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: start;">
+                        <div>
+                            <p><strong>{{ alert.risk_assessment.student.student_id }}</strong> - {{ alert.alert_type }}</p>
+                            <p style="margin-top: 0.5rem; font-size: 0.9rem;">{{ alert.message }}</p>
+                            <p style="margin-top: 0.5rem; font-size: 0.85rem; color: #666;">
+                                {{ alert.created_at|date:"M d, Y H:i" }}
+                            </p>
+                        </div>
+                        {% if alert.status == 'ISSUED' or alert.status == 'VIEWED' %}
+                            <form method="POST" action="{% url 'acknowledge_alert' alert.id %}" style="margin-left: auto;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-small btn-success">Acknowledge</button>
+                            </form>
+                        {% else %}
+                            <span class="status-badge" style="background-color: #95a5a6;">{{ alert.get_status_display }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Students Table -->
+    <div class="card">
+        <div class="card-header">Students List ({{ students.count }} students)</div>
+        <div class="card-body">
+            {% if students %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Student ID</th>
+                            <th>Name</th>
+                            <th>Department</th>
+                            <th>Semester</th>
+                            <th>Attendance</th>
+                            <th>Avg Score</th>
+                            <th>Fee Status</th>
+                            <th>Risk Level</th>
+                            <th>ML Probability</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for student in students %}
+                            <tr>
+                                <td><strong>{{ student.student_id }}</strong></td>
+                                <td>{{ student.user.get_full_name }}</td>
+                                <td>{{ student.get_department_display }}</td>
+                                <td>{{ student.semester }}</td>
+                                <td>{{ student.get_attendance_percentage|floatformat:1 }}%</td>
+                                <td>{{ student.get_average_scores|floatformat:1 }}%</td>
+                                <td>
+                                    {% if student.fee_status.status == 'PAID' %}
+                                        <span style="color: #27ae60; font-weight: bold;">✓ Paid</span>
+                                    {% elif student.fee_status.status == 'OVERDUE' %}
+                                        <span style="color: #e74c3c; font-weight: bold;">Overdue</span>
+                                    {% else %}
+                                        <span style="color: #f39c12; font-weight: bold;">{{ student.fee_status.get_status_display }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="status-badge status-{{ student.risk_assessment.final_risk_level|lower }}">
+                                        {{ student.risk_assessment.get_final_risk_level_display }}
+                                    </span>
+                                </td>
+                                <td>{{ student.risk_assessment.ml_dropout_probability|floatformat:2 }}</td>
+                                <td>
+                                    <a href="{% url 'student_detail' student.student_id %}" class="btn btn-small">View</a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p style="text-align: center; padding: 2rem;">No students found matching the selected filters.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

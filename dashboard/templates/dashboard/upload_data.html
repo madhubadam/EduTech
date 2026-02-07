@@ -1,0 +1,154 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Upload Data - Early Student Dropout Risk Prediction System{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="dashboard-header">
+        <h1>Upload Student Data</h1>
+        <a href="{% url 'teacher_dashboard' %}" class="btn btn-secondary">← Back</a>
+    </div>
+
+    <div style="background-color: #ecf0f1; padding: 2rem; border-radius: 8px; margin-bottom: 2rem;">
+        <h3>📋 Instructions</h3>
+        <p>Upload CSV files with student data. The system will automatically process and consolidate the information.</p>
+        <ul style="margin-left: 2rem; margin-top: 1rem;">
+            <li><strong>All CSV files must have a header row</strong> with column names</li>
+            <li><strong>Student ID must be present</strong> in all files and match existing student profiles</li>
+            <li><strong>Date format:</strong> YYYY-MM-DD</li>
+            <li>Upload can be done in any order (unless there are dependencies)</li>
+        </ul>
+    </div>
+
+    <!-- Attendance Upload -->
+    <div class="card mb-3">
+        <div class="card-header">1. Upload Attendance Data</div>
+        <div class="card-body">
+            <form method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" name="data_type" value="attendance">
+                
+                <p style="margin-bottom: 1rem; color: #666;">
+                    Upload a CSV file with attendance records for all students.
+                </p>
+
+                <h4 style="margin: 1.5rem 0 0.5rem;">CSV Format Required:</h4>
+                <pre style="background-color: #f9f9f9; padding: 1rem; border-radius: 4px; overflow-x: auto;">student_id,subject,date,is_present
+CS101001,Mathematics,2024-01-15,1
+CS101001,Mathematics,2024-01-16,1
+CS101001,Mathematics,2024-01-17,0
+CS101002,Physics,2024-01-15,1
+...</pre>
+
+                <p style="margin-top: 1rem; margin-bottom: 1rem; font-size: 0.9rem; color: #666;">
+                    <strong>Columns:</strong>
+                    <br>• <code>student_id</code>: Student identifier
+                    <br>• <code>subject</code>: Subject/Course name
+                    <br>• <code>date</code>: Class date (YYYY-MM-DD)
+                    <br>• <code>is_present</code>: 1 for present, 0 for absent
+                </p>
+
+                <label for="attendance_file">Select CSV File:</label>
+                <input type="file" id="attendance_file" name="csv_file" accept=".csv" required>
+                
+                <button type="submit" class="btn btn-success" style="margin-top: 1rem;">Upload Attendance</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Assessment Upload -->
+    <div class="card mb-3">
+        <div class="card-header">2. Upload Assessment/Marks Data</div>
+        <div class="card-body">
+            <form method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" name="data_type" value="assessment">
+                
+                <p style="margin-bottom: 1rem; color: #666;">
+                    Upload a CSV file with test scores and assessment records.
+                </p>
+
+                <h4 style="margin: 1.5rem 0 0.5rem;">CSV Format Required:</h4>
+                <pre style="background-color: #f9f9f9; padding: 1rem; border-radius: 4px; overflow-x: auto;">student_id,subject,assessment_type,score,total_marks,date
+CS101001,Mathematics,QUIZ,18,20,2024-01-15
+CS101001,Mathematics,MID,65,100,2024-02-01
+CS101001,Mathematics,FINAL,72,100,2024-04-15
+CS101002,Physics,QUIZ,19,20,2024-01-16
+...</pre>
+
+                <p style="margin-top: 1rem; margin-bottom: 1rem; font-size: 0.9rem; color: #666;">
+                    <strong>Columns:</strong>
+                    <br>• <code>student_id</code>: Student identifier
+                    <br>• <code>subject</code>: Subject/Course name
+                    <br>• <code>assessment_type</code>: QUIZ, MID, FINAL, ASSIGNMENT, PROJECT, PRACTICAL
+                    <br>• <code>score</code>: Marks obtained
+                    <br>• <code>total_marks</code>: Total marks in the assessment
+                    <br>• <code>date</code>: Assessment date (YYYY-MM-DD)
+                </p>
+
+                <label for="assessment_file">Select CSV File:</label>
+                <input type="file" id="assessment_file" name="csv_file" accept=".csv" required>
+                
+                <button type="submit" class="btn btn-success" style="margin-top: 1rem;">Upload Assessments</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Fee Upload -->
+    <div class="card mb-3">
+        <div class="card-header">3. Upload Fee Status Data</div>
+        <div class="card-body">
+            <form method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" name="data_type" value="fees">
+                
+                <p style="margin-bottom: 1rem; color: #666;">
+                    Upload a CSV file with fee payment information.
+                </p>
+
+                <h4 style="margin: 1.5rem 0 0.5rem;">CSV Format Required:</h4>
+                <pre style="background-color: #f9f9f9; padding: 1rem; border-radius: 4px; overflow-x: auto;">student_id,total_fee,paid_amount,due_date,status
+CS101001,50000,50000,2024-06-30,PAID
+CS101002,50000,35000,2024-06-30,PARTIAL
+CS101003,50000,0,2024-06-30,OVERDUE
+CS101004,50000,50000,2024-07-15,PAID
+...</pre>
+
+                <p style="margin-top: 1rem; margin-bottom: 1rem; font-size: 0.9rem; color: #666;">
+                    <strong>Columns:</strong>
+                    <br>• <code>student_id</code>: Student identifier
+                    <br>• <code>total_fee</code>: Total fee amount (numeric)
+                    <br>• <code>paid_amount</code>: Amount already paid (numeric)
+                    <br>• <code>due_date</code>: Payment due date (YYYY-MM-DD)
+                    <br>• <code>status</code>: PAID, PENDING, OVERDUE, or PARTIAL
+                </p>
+
+                <label for="fee_file">Select CSV File:</label>
+                <input type="file" id="fee_file" name="csv_file" accept=".csv" required>
+                
+                <button type="submit" class="btn btn-success" style="margin-top: 1rem;">Upload Fee Data</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Tips -->
+    <div class="card">
+        <div class="card-header">💡 Tips & Best Practices</div>
+        <div class="card-body">
+            <ul style="margin-left: 2rem;">
+                <li><strong>Student ID Consistency:</strong> Make sure student IDs match across all files exactly (case-sensitive)</li>
+                <li><strong>New Students:</strong> Create student profiles first through admin panel before uploading data</li>
+                <li><strong>Data Updates:</strong> Re-upload the same file to update existing records</li>
+                <li><strong>File Size:</strong> Recommended maximum 10,000 rows per file</li>
+                <li><strong>Validation:</strong> System automatically validates date formats and numeric values</li>
+                <li><strong>Error Handling:</strong> Invalid rows are skipped; valid rows are processed</li>
+                <li><strong>Automation:</strong> After uploading all data, run the risk evaluation command to calculate risk scores</li>
+            </ul>
+        </div>
+    </div>
+
+    <div style="margin-top: 2rem; text-align: center;">
+        <p style="color: #666;">Questions? Contact system administrator or check documentation.</p>
+    </div>
+</div>
+{% endblock %}
