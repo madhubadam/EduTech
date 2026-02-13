@@ -1,0 +1,47 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Manual Data Entry{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>Manual Student Data Entry</h1>
+
+    <!-- Attendance -->
+    <div class="card mb-4">
+        <div class="card-header">Add Attendance</div>
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="entry_type" value="attendance">
+                {{ attendance_form.as_p }}
+                <button class="btn btn-success">Save Attendance</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Assessment -->
+    <div class="card mb-4">
+        <div class="card-header">Add Assessment</div>
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="entry_type" value="assessment">
+                {{ assessment_form.as_p }}
+                <button class="btn btn-success">Save Assessment</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Fees -->
+    <div class="card mb-4">
+        <div class="card-header">Update Fee Status</div>
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="entry_type" value="fees">
+                {{ fee_form.as_p }}
+                <button class="btn btn-success">Save Fee Info</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

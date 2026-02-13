@@ -24,4 +24,7 @@ urlpatterns = [
     
     # API endpoints
     path('api/chart-data/<str:student_id>/', views.get_student_chart_data, name='chart_data'),
+
+    path('manual-entry/', views.manual_data_entry, name='manual_data_entry'),
+
 ]

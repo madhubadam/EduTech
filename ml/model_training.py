@@ -54,7 +54,8 @@ class StudentFeatureExtractor:
         Returns: numpy array of features
         """
         from dashboard.models import Attendance, Assessment, FeeStatus
-        from django.db.models import Avg, Count
+        from django.db.models import Avg, Count, FloatField
+        from django.db.models.functions import Cast
         
         features = []
         
@@ -118,7 +119,7 @@ class StudentFeatureExtractor:
         subjects_with_low_avg = Attendance.objects.filter(
             student=student
         ).values('subject').annotate(
-            avg_score=Avg('is_present')
+            avg_score=Avg(Cast('is_present', FloatField()))
         ).filter(avg_score__lt=0.75).count()
         features.append(min(subjects_with_low_avg / 10, 1.0))  # Normalize
         

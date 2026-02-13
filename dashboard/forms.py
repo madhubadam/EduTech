@@ -12,6 +12,8 @@ import csv
 from io import StringIO
 
 
+
+
 class UserRegistrationForm(UserCreationForm):
     """
     Extended user registration form with role assignment.
@@ -183,3 +185,52 @@ class FeeUploadForm(forms.Form):
                 raise forms.ValidationError(f"Invalid data format: {e}")
         
         return records
+
+
+
+class AttendanceForm(forms.ModelForm):
+    class Meta:
+        model = Attendance
+        fields = ['student', 'subject', 'date', 'is_present', 'remarks']
+        widgets = {
+            'date': forms.DateInput(attrs={'type': 'date'}),
+        }
+
+
+class AssessmentForm(forms.ModelForm):
+    class Meta:
+        model = Assessment
+        fields = [
+            'student',
+            'subject',
+            'assessment_type',
+            'score',
+            'total_marks',
+            'date',
+            'remarks',
+        ]
+        widgets = {
+            'date': forms.DateInput(attrs={'type': 'date'}),
+        }
+
+
+class FeeStatusForm(forms.ModelForm):
+    class Meta:
+        model = FeeStatus
+        fields = [
+            'student',
+            'total_fee',
+            'paid_amount',
+            'due_date',
+            'status',
+        ]
+        widgets = {
+            'due_date': forms.DateInput(attrs={'type': 'date'}),
+        }
+
+    def save(self, commit=True):
+        fee = super().save(commit=False)
+        fee.update_status()
+        if commit:
+            fee.save()
+        return fee

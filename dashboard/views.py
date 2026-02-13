@@ -19,6 +19,13 @@ from django.db.models import Q, Avg, Count
 from django.utils import timezone
 from datetime import datetime, timedelta
 import json
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import render, redirect
+from django.contrib import messages
+
+from .models import StudentProfile
+from .forms import AttendanceForm, AssessmentForm, FeeStatusForm
+
 
 from dashboard.models import (
     StudentProfile, Attendance, Assessment, FeeStatus,
@@ -215,6 +222,37 @@ def teacher_dashboard(request):
     medium_risk_count = RiskAssessment.objects.filter(final_risk_level='MEDIUM').count()
     low_risk_count = RiskAssessment.objects.filter(final_risk_level='LOW').count()
     
+    # Calculate detailed risk statistics
+    risk_stats = {
+        'HIGH': {
+            'count': high_risk_count,
+            'avg_attendance': StudentProfile.objects.filter(
+                risk_assessment__final_risk_level='HIGH'
+            ).aggregate(Avg('attendance_records__is_present'))['attendance_records__is_present__avg'] or 0,
+            'avg_score': StudentProfile.objects.filter(
+                risk_assessment__final_risk_level='HIGH'
+            ).aggregate(avg_score=Avg('assessments__score'))['avg_score'] or 0,
+        },
+        'MEDIUM': {
+            'count': medium_risk_count,
+            'avg_attendance': StudentProfile.objects.filter(
+                risk_assessment__final_risk_level='MEDIUM'
+            ).aggregate(Avg('attendance_records__is_present'))['attendance_records__is_present__avg'] or 0,
+            'avg_score': StudentProfile.objects.filter(
+                risk_assessment__final_risk_level='MEDIUM'
+            ).aggregate(avg_score=Avg('assessments__score'))['avg_score'] or 0,
+        },
+        'LOW': {
+            'count': low_risk_count,
+            'avg_attendance': StudentProfile.objects.filter(
+                risk_assessment__final_risk_level='LOW'
+            ).aggregate(Avg('attendance_records__is_present'))['attendance_records__is_present__avg'] or 0,
+            'avg_score': StudentProfile.objects.filter(
+                risk_assessment__final_risk_level='LOW'
+            ).aggregate(avg_score=Avg('assessments__score'))['avg_score'] or 0,
+        }
+    }
+    
     # Recent alerts
     recent_alerts = Alert.objects.filter(status__in=['ISSUED', 'VIEWED']).order_by('-created_at')[:10]
     
@@ -225,6 +263,7 @@ def teacher_dashboard(request):
         'high_risk_count': high_risk_count,
         'medium_risk_count': medium_risk_count,
         'low_risk_count': low_risk_count,
+        'risk_stats': risk_stats,
         'departments': StudentProfile.DEPARTMENT_CHOICES,
         'risk_levels': RiskAssessment.RISK_LEVEL_CHOICES,
         'selected_department': department,
@@ -456,3 +495,47 @@ def get_student_chart_data(request, student_id):
         'scores_by_subject': subjects,
         'attendance_by_subject': attendance_pct,
     })
+
+
+
+@login_required(login_url='login')
+def manual_data_entry(request):
+    # block students
+    if hasattr(request.user, 'student_profile'):
+        messages.error(request, 'Students are not allowed here.')
+        return redirect('student_dashboard')
+
+    attendance_form = AttendanceForm()
+    assessment_form = AssessmentForm()
+    fee_form = FeeStatusForm()
+
+    if request.method == 'POST':
+        entry_type = request.POST.get('entry_type')
+
+        if entry_type == 'attendance':
+            attendance_form = AttendanceForm(request.POST)
+            if attendance_form.is_valid():
+                attendance_form.save()
+                messages.success(request, 'Attendance record added.')
+                return redirect('manual_data_entry')
+
+        elif entry_type == 'assessment':
+            assessment_form = AssessmentForm(request.POST)
+            if assessment_form.is_valid():
+                assessment_form.save()
+                messages.success(request, 'Assessment record added.')
+                return redirect('manual_data_entry')
+
+        elif entry_type == 'fees':
+            fee_form = FeeStatusForm(request.POST)
+            if fee_form.is_valid():
+                fee_form.save()
+                messages.success(request, 'Fee record updated.')
+                return redirect('manual_data_entry')
+
+    context = {
+        'attendance_form': attendance_form,
+        'assessment_form': assessment_form,
+        'fee_form': fee_form,
+    }
+    return render(request, 'dashboard/manual_data_entry.html', context)

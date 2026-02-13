@@ -6,6 +6,29 @@
 <div class="container">
     <div class="dashboard-header">
         <h1>Upload Student Data</h1>
+
+        <div class="dashboard-header"
+     style="display:flex; justify-content:space-between; align-items:center; gap:1rem;">
+    
+    <h1>Upload Student Data</h1>
+
+    <div>
+        <a href="{% url 'teacher_dashboard' %}" class="btn btn-secondary">
+            ← Back
+        </a>
+
+        <a href="{% url 'manual_data_entry' %}" class="btn btn-primary">
+            ➕ Add Individual Data
+        </a>
+
+        {% if request.user.is_staff %}
+            <a href="/admin/" class="btn btn-dark">
+                🛠 Admin Panel
+            </a>
+        {% endif %}
+    </div>
+</div>
+
         <a href="{% url 'teacher_dashboard' %}" class="btn btn-secondary">← Back</a>
     </div>
 
@@ -19,6 +42,14 @@
             <li>Upload can be done in any order (unless there are dependencies)</li>
         </ul>
     </div>
+    <div style="margin-bottom: 2rem;">
+    <p style="color:#555;">
+        Need to add or correct a single record?
+        <a href="{% url 'manual_data_entry' %}">
+            Use manual data entry instead of CSV upload.
+        </a>
+    </p>
+</div>
 
     <!-- Attendance Upload -->
     <div class="card mb-3">
